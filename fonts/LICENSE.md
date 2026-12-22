@@ -1,6 +1,6 @@
 # Bundled font licences
 
-Both self-hosted typefaces are free/open fonts licensed under the **SIL Open Font
+All self-hosted typefaces are free/open fonts licensed under the **SIL Open Font
 License, Version 1.1 (OFL-1.1)**, which permits bundling, self-hosting, and
 redistribution with the software. Full licence text: https://openfontlicense.org
 (SIL OFL 1.1).
@@ -9,6 +9,8 @@ redistribution with the software. Full licence text: https://openfontlicense.org
 |---------|--------|----------------|-----------|---------|
 | `f0.woff2`, `f1.woff2` | **DM Sans** | https://github.com/googlefonts/dm-fonts | Copyright © The DM Sans Project Authors | OFL-1.1 |
 | `f2.woff2`, `f3.woff2`, `f4.woff2` | **Space Grotesk** | https://github.com/floriankarsten/space-grotesk | Copyright © The Space Grotesk Project Authors (based on Space Mono © Colophon Foundry) | OFL-1.1 |
+| `bowlby.woff2` | **Bowlby One** | https://fonts.google.com/specimen/Bowlby+One | Copyright © Vernon Adams | OFL-1.1 |
+| `spacemono.woff2` | **Space Mono** (700) | https://github.com/googlefonts/spacemono | Copyright © The Space Mono Project Authors (Colophon Foundry) | OFL-1.1 |
 
 **Compliance notes (OFL-1.1):**
 - ✅ Self-hosting / bundling with this app is permitted.

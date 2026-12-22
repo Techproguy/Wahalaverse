@@ -1,3 +1,24 @@
+# Review notes: 2026 Character Audit + result cards (22 Dec 2026)
+
+**Where to look:** scoring and contradiction logic in `audit-engine.js` (pure, no DOM). A run is
+`{seed, answers}`; the verdict is always derived from it. Each trait is a z-score against answering the same
+questions at random, then matched to 30 archetype directions. `bias` values even out how often verdicts
+appear; regenerate with `node scripts/audit-balance.js --fit` after changing questions.
+
+**Security and privacy:** no network calls added. Challenge links carry verdict id, scores and optional
+nickname, never answers; they are strictly validated and escaped. No change to the CSP, Supabase or sign-in.
+
+**Changed for existing games:** their Share buttons now open the card sheet instead of sharing text only.
+`index.html` social image URL is now absolute, because X needs a full address.
+
+**Known limits:** X's composer link cannot attach an image, so phones use the share menu and computers use
+save or copy. Real-device sharing to X and WhatsApp has not been tested.
+
+**Tests:** `npm run test:unit`, `npm run test:e2e`. Screenshots: `node scripts/audit-shots.js` with the site
+served on port 8080.
+
+---
+
 # REVIEW_NOTES
 
 _For the product owner and the ChatGPT reviewer._
