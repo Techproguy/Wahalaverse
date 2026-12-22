@@ -111,6 +111,8 @@ Supabase Auth stores account email separately. Guest links encode the quiz answe
 - `app.js` — UI, navigation, experiences, sharing, local activity, optional sign-in wiring.
 - `core.js` — pure, framework-free logic (challenge encode/decode, scoring, sim math, sync filter); shared by the app and the Node tests.
 - `account.js` — signed-in profile/activity/challenge state machine (dependency-injected so it is deterministically testable with a mocked backend).
+- `audit-*.js`, `audit.css`, `audit.html` — 2026 Character Audit (see `docs/character-audit/`).
+- `share.js` — result cards and share sheet used by every game.
 - `config.js` — public credentials (blank for local demo).
 - `supabase-schema.sql` — PostgreSQL schema and row-level permissions.
 - `privacy.html` — **draft**, requires operator edits prior to collecting live personal data.
