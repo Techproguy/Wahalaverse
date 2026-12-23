@@ -1,3 +1,22 @@
+# Review notes: Character Audit version 2, proof of concept (23 Dec 2026)
+
+**Where to look:** the 12-step route is `plan` in `audit-pack-2026.js`; selection, scoring, the appeal and game
+suggestions are in `audit-engine.js`. Saved runs are now `v: 2`; version 1 files are refused and explained.
+
+**Fairness:** each trait is measured against random answers to the same questions, so routes are comparable.
+Tests check this per question and over 500 routes. Regenerate `bias` with `node scripts/audit-balance.js --fit`
+after changing questions.
+
+**Honesty of verdicts:** evidence, remarks, contradictions and suggestions each require a matching answer. Trait
+levels list the question numbers behind them, and a trait with no answer behind it is hidden.
+
+**Privacy:** invites moved from `?vs=` to `#vs=`. `audit-events.js` is off and cannot send. Faith answers are
+stored on the device only, and tests prove they change nothing in the result.
+
+**Known limits:** no real-phone sharing test yet; tone and relevance are untested with people.
+
+---
+
 # Review notes: 2026 Character Audit + result cards (22 Dec 2026)
 
 **Where to look:** scoring and contradiction logic in `audit-engine.js` (pure, no DOM). A run is

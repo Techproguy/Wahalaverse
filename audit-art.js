@@ -35,6 +35,25 @@
     judge: () => line('M134 118L194 128', 13) + line('M310 110L252 124', 13) + eye(168, 156, 25, 25, 0, 4) + eye(278, 152, 25, 25, 0, 4) + mouth('M176 232Q224 206 274 228Q224 222 176 232Z', '') + line('M176 232Q224 208 274 228', 12)
       + `<g fill="#f6efe0" stroke="${INK}" stroke-width="7">${[[72, 214], [68, 172], [74, 130], [100, 92], [140, 66], [184, 52], [230, 50], [276, 54], [318, 74], [350, 106], [366, 146], [366, 188], [360, 228]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="27"/>`).join('')}</g><g fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" opacity=".55">${[[72, 214], [68, 172], [74, 130], [100, 92], [140, 66], [184, 52], [230, 50], [276, 54], [318, 74], [350, 106], [366, 146], [366, 188], [360, 228]].map(([x, y]) => `<path d="M${x - 9} ${y + 3}a9 9 0 1 1 9 9"/>`).join('')}</g>`,
   };
+  // Small evidence props shown on each question card (viewBox 0 0 80 80).
+  const o = `stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"`;
+  const PROPS = {
+    mic: `<g transform="rotate(28 40 40)"><rect x="33" y="34" width="14" height="38" rx="5" fill="#8d7bff" ${o}/><circle cx="40" cy="22" r="15" fill="#dcd6ff" ${o}/><path d="M28 18H52M27 26H53" fill="none" ${o} stroke-width="3"/></g>`,
+    gavel: `<g transform="rotate(-32 40 36)"><rect x="36" y="34" width="9" height="40" rx="4" fill="#e6a15a" ${o}/><rect x="16" y="14" width="48" height="24" rx="5" fill="#b86b34" ${o}/><path d="M26 14V38M54 14V38" ${o}/></g><rect x="6" y="66" width="34" height="9" rx="4" fill="#b86b34" ${o}/>`,
+    phone: `<g transform="rotate(-10 40 40)"><rect x="20" y="5" width="40" height="70" rx="8" fill="#2c2a52" ${o}/><rect x="26" y="14" width="28" height="48" rx="2" fill="#bfeaff"/><path d="M31 24H46M31 33H50" fill="none" ${o}/></g><circle cx="59" cy="16" r="13" fill="#ff4f86" ${o}/><path d="M59 9V17M59 22V22.2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+    banana: `<path d="M40 30C30 44 18 54 6 58C12 68 30 66 39 54C46 68 64 72 75 62C62 57 52 46 47 31C48 22 46 14 42 8L35 11C39 17 41 23 40 30Z" fill="#ffd84d" ${o}/><path d="M40 32C39 42 39 48 39 54" fill="none" ${o}/>`,
+    heart: `<path d="M40 72C8 50 4 30 14 18C24 8 36 14 40 24C44 14 56 8 66 18C76 30 72 50 40 72Z" fill="#ff4f86" ${o}/><path d="M40 24L32 37L46 45L37 58" fill="none" ${o}/>`,
+    pot: `<path d="M12 36H68L63 66Q61 72 54 72H26Q19 72 17 66Z" fill="#7b7896" ${o}/><path d="M4 42H12M68 42H76M8 33H72" fill="none" ${o}/><path d="M30 26Q24 19 31 12M46 26Q40 19 47 12" fill="none" ${o}/>`,
+    horn: `<path d="M12 32L56 10V62L12 46Z" fill="#ff8a3d" ${o}/><path d="M20 49L25 68H35L31 53" fill="#ffd34d" ${o}/><path d="M66 24L74 18M68 36H77M66 48L74 54" fill="none" ${o}/>`,
+    clock: `<circle cx="40" cy="42" r="28" fill="#fff" ${o}/><path d="M40 26V42L52 50" fill="none" ${o}/><path d="M14 20L24 11M66 20L56 11" fill="none" ${o} stroke-width="8"/>`,
+    cash: `<g transform="rotate(-12 40 40)"><rect x="6" y="22" width="66" height="38" rx="5" fill="#9fdc1f" ${o}/><circle cx="39" cy="41" r="12" fill="#e6ff6b" ${o}/><path d="M35 47V35L43 47V35M32 41H46" fill="none" ${o} stroke-width="3"/></g>`,
+    zip: `<ellipse cx="40" cy="40" rx="34" ry="21" fill="#ff7a9c" ${o}/><path d="M8 40H72M18 33V47M28 33V47M38 33V47M48 33V47" fill="none" ${o}/><rect x="55" y="34" width="12" height="22" rx="4" fill="#ffd34d" ${o}/>`,
+    moon: `<path d="M50 8A33 33 0 1 0 72 52A27 27 0 0 1 50 8Z" fill="#ffd84d" ${o}/><path d="M62 14H74L62 28H74" fill="none" ${o}/>`,
+    cup: `<path d="M22 10H58V30Q58 48 40 48Q22 48 22 30Z" fill="#ffd34d" ${o}/><path d="M22 16H9Q9 34 24 35M58 16H71Q71 34 56 35M40 48V62M26 70H54V62H26Z" fill="none" ${o}/><path d="M26 62H54V71H26Z" fill="#b86b34" ${o}/>`,
+    sun: `<circle cx="40" cy="42" r="17" fill="#ffd84d" ${o}/><path d="M40 8V15M40 69V76M6 42H13M67 42H74M16 18L21 23M64 18L59 23M16 66L21 61M64 66L59 61" fill="none" ${o}/>`,
+    lamp: `<path d="M26 10L62 26L44 46L18 30Z" fill="#ff4f86" ${o}/><path d="M20 42L6 72H50L42 48Z" fill="#fff3a8" fill-opacity=".85"/><path d="M50 20L72 40V70M56 72H78" fill="none" ${o}/>`,
+  };
+  const prop = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" aria-hidden="true" focusable="false">${PROPS[name] || PROPS.gavel}</svg>`;
   const FACES = Object.keys(F);
 
   function mascot(face, opt) {
@@ -48,5 +67,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 440 370"${size} aria-hidden="true" focusable="false"><defs><linearGradient id="${u}g" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".45" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient></defs>${depth}<path d="${BODY}" fill="url(#${u}g)"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="9" opacity=".55"><path d="M80 104Q86 78 108 76"/><path d="M186 82Q198 64 218 64"/><path d="M298 88Q312 74 330 82"/></g><g class="aud-face">${f()}</g></svg>`;
   }
   const dataUrl = (face, size) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascot(face, { size: size || 440 }));
-  return { FACES, mascot, dataUrl };
+  return { FACES, PROPS: Object.keys(PROPS), mascot, prop, dataUrl };
 });

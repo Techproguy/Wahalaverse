@@ -1,41 +1,52 @@
 # 2026 Character Audit: launch checklist
 
-Campaign window: 29–31 December 2026. Nothing here is live until the owner approves the merge.
+**Version 2** was approved for merge by the owner on 24 December 2026 (PR #16), so it can be tested on the
+live site. Phone tests and the focus group are still to do. Campaign target: 29–31 December 2026.
 
-## Done and tested (branch `character-audit-2026`)
-- [x] 11 questions per audit: 7 core, 2 follow-ups triggered by earlier answers, 1 wildcard, 1 plea
-- [x] 34 questions in the bank, 30 verdicts, 51 written contradictions
-- [x] Same answers always give the same verdict; no verdict dominates in 3,000 simulated audits
-- [x] Every evidence line is quoted from the player's own answers
-- [x] X card (1600×900) and WhatsApp Status card (1080×1920) for the audit and all existing games
-- [x] X composer link, phone share menu, save image, copy image, copy caption, challenge link
-- [x] Runs under the production security policy with no console errors
-- [x] 360 px phone: no sideways scroll, all options visible, touch targets 48 px or taller
-- [x] Reduced-motion support, keyboard focus, screen-reader announcements
-- [x] Existing games' tests still pass
+## Built and tested on this branch
+- [x] 50 questions in 10 themes, plus follow-ups; 12 shown each time (4 common, 6 themed, 2 follow-ups)
+- [x] Average score differs by under 4 points whichever random question a player gets
+- [x] 30 verdicts, each with extra remarks that appear only when earned by an answer
+- [x] Verdict, invitation and both share buttons fit one 360×640 screen, for all 30 verdicts
+- [x] Full case file, next game and appeal open without sharing
+- [x] Every existing game, all five Assume Their Life roles and all three Survive scenarios can be suggested
+- [x] Faith question off by default, never scored or shown in the result
+- [x] No data sent during a full play-through; events designed but switched off
+- [x] Invite details no longer reach the host; old links still open
 
-## Owner: before launch
-- [ ] Play it on a real Android phone and a real iPhone. Share one card to X and one to WhatsApp Status.
-      (Automated tests cannot prove what those apps do with the image and caption.)
-- [ ] Read all questions and verdicts in `audit-pack-2026.js`. Strike anything off-tone.
-- [ ] Decide the Vercel plan (see `COSTS.md`): the free plan is for non-commercial use.
-- [ ] Confirm info@technoestro.com receives mail. It is the public privacy contact.
-- [ ] Review the new privacy wording (sections 4 and 6 of `privacy.html`) and set its effective date
-      to the publication date.
-- [ ] Approve the merge to `main`. Merging deploys to production.
+## 24–27 December: decide and test
+- [ ] Owner plays it on a real Android phone and a real iPhone, and shares to X and WhatsApp
+- [ ] Owner reads `SAMPLE_VERDICTS.md` and the questions in `audit-pack-2026.js`; strikes anything off-tone
+- [ ] Run the focus group (`FOCUS_GROUP.md`), 12–20 consenting adults
+- [ ] Fix what it finds: hurtful, broken, unnoticed, then unfunny
+- [ ] Decide whether the event counts are worth switching on this year. Recommendation: no, launch without them
 
-## Launch day (after approval)
-- [ ] Merge, wait for Vercel, open https://wahalaverse.vercel.app/?page=audit in a private window
-- [ ] Post the link once from a test account; confirm the picture preview appears
-      (`assets/og-audit.jpg` only exists on production after the merge)
-- [ ] Complete one audit on mobile data; time it
-- [ ] Watch Vercel usage daily during the campaign
+## 28 December: go or no-go
+Go only if all are true:
+- [ ] Nobody found evidence they did not choose, and no question is still called hurtful
+- [ ] 13 of 16 noticed the invitation without help
+- [ ] Sharing worked on at least one real Android phone and one iPhone
+- [ ] CI passes on the final commit
+- [x] Privacy page effective date set to the publication date
+- [ ] info@technoestro.com receives mail
+- [ ] Vercel plan decided (`COSTS.md`): the free plan is for non-commercial use
+- [x] Owner approves the merge in writing
+
+If any fail, keep version 1 live. It works, and a late swap is riskier than an older game.
+
+## Launch
+- [ ] Merge, wait for Vercel, complete one audit in a private window on mobile data
+- [ ] Open an old `?vs=` invite and a new `#vs=` invite
+- [ ] Post once from a genuine account and check the picture preview
+- [ ] Watch Vercel usage daily until 2 January
+
+**Effect on current players:** a file saved in version 1 cannot be reopened, because the questions changed.
+The player sees "The court has new questions" and starts again. Merging before the main push limits this.
 
 ## Rollback
-Revert the merge commit on `main`, or promote the previous deployment in Vercel. No data to migrate:
-the game stores nothing on a server.
+Revert the merge commit on `main`, or promote the previous deployment in Vercel. No server data is involved.
+Invites made in version 2 would still open the game after a rollback, but without the friend comparison.
 
-## After the campaign
-- [ ] Move the home banner down or remove it in January (one block in `app.js`, `aud-promo`)
-- [ ] Before accounts go live (Milestone 2): the database only accepts certain activity types.
-      Add `character_audit_completed` or those records will block syncing.
+## January
+- [ ] Remove or move the home banner (`aud-promo` in `app.js`)
+- [ ] Before accounts go live: add `character_audit_completed` to the database's allowed activity types

@@ -1,10 +1,10 @@
 /* WahalaVerse — Character Audit ENGINE. Pure, deterministic, no DOM / network / clock.
    Same seed + same answers => same questions, contradictions and verdict, always.
-   A run is plain data ({v, seed, answers:[{q,o}]}); everything else is derived from it, so
-   it can be saved, resumed and tested trivially.
+   A run is plain data ({v, seed, faith, answers:[{q,o}], bonus:[{q,o}]}); everything else is
+   derived from it, so it can be saved, resumed and tested trivially.
 
-   Flow: 7 core questions, 2 follow-ups unlocked by earlier answers, 1 wildcard,
-   1 plea = always 11 questions. Exposes window.WahalaAudit / module.exports. */
+   Flow: pack.plan, always 12 questions: 4 common anchors, 6 random themed questions and
+   2 follow-ups chosen from the player's own answers. Exposes window.WahalaAudit / module.exports. */
 (function (root, factory) {
   'use strict';
   const api = factory();
@@ -43,62 +43,57 @@
         const xs = options.map((o) => o.w[d] || 0), mean = xs.reduce((a, b) => a + b, 0) / xs.length;
         stats[d] = { mean, variance: xs.reduce((a, x) => a + (x - mean) ** 2, 0) / xs.length };
       });
-      byId[q.id] = { id: q.id, kind, topic: q.topic, q: q.q, options, stats, when: words(q.when), prio: q.prio || 0 };
+      byId[q.id] = { id: q.id, kind, theme: q.theme, topic: pack.themes[q.theme].label, prop: pack.themes[q.theme].prop, q: q.q, options, stats, when: words(q.when), prio: q.prio || 0 };
     };
-    pack.core.forEach((s) => s.variants.forEach((v) => add(Object.assign({ topic: s.topic }, v), 'core')));
+    pack.questions.forEach((q) => add(q, 'core'));
     pack.followups.forEach((q) => add(q, 'followup'));
     pack.wildcards.forEach((q) => add(q, 'wildcard'));
     add(pack.plea, 'plea');
     const archetypes = pack.archetypes.map((a) => Object.assign({}, a, { vec: parseW(a.v), tagList: words(a.tags) }));
-    const ix = { byId, archetypes, total: pack.core.length + pack.adaptiveCount + 1 };
+    const ix = { byId, archetypes, total: pack.plan.length };
     cache.set(pack, ix);
     return ix;
   }
 
-  function createRun(seed) { return { v: 1, seed: (Number(seed) || 0) >>> 0, answers: [] }; }
+  // faith: true only when the player switched the optional faith question on.
+  function createRun(seed, faith) { return { v: 2, seed: (Number(seed) || 0) >>> 0, faith: faith === true, answers: [], bonus: [] }; }
   const total = (pack) => index(pack).total;
   const picked = (pack, a) => index(pack).byId[a.q].options[a.o];
 
   // --- question selection -----------------------------------------------------------
-  // Adaptive questions sit after core 3, 5 and 7, so a follow-up lands close to the answer
-  // that provoked it but the topics still keep moving.
-  const ADAPT_AFTER = [3, 5, 7];
+  const pick = (list, key) => list[hash(key) % list.length].id;
+  const fromThemes = (pack, themes) => pack.questions.filter((q) => words(themes).includes(q.theme));
   function nextId(pack, run) {
-    const ix = index(pack), n = run.answers.length;
-    if (n >= ix.total) return null;
-    if (n === ix.total - 1) return 'plea';
-    const kinds = run.answers.map((a) => ix.byId[a.q].kind);
-    const nCore = kinds.filter((k) => k === 'core').length, nAdapt = n - nCore;
-    const due = ADAPT_AFTER.filter((x) => nCore >= x).length;
-    if (nAdapt < Math.min(due, pack.adaptiveCount)) return adaptiveId(pack, run, nAdapt);
-    const slot = pack.core[nCore];
-    return slot.variants[hash(run.seed + ':' + slot.slot) % slot.variants.length].id;
+    const n = run.answers.length, step = pack.plan[n];
+    if (!step) return null;
+    if (step.ask) return step.ask;
+    if (step.follow) return followId(pack, run);
+    const anchors = pack.plan.map((p) => p.ask);
+    const pool = fromThemes(pack, step.faith && run.faith ? 'faith' : step.from).filter((q) => !anchors.includes(q.id));
+    return pick(pool, run.seed + ':' + n);
   }
-  function adaptiveId(pack, run, nAdapt) {
-    const ix = index(pack), asked = new Set(run.answers.map((a) => a.q));
-    // recency: the newest answer carrying the trigger tag wins ties on priority.
-    const lastIdx = {};
+  // Follow-ups compete on priority, how recent the provoking answer is, and a seeded nudge so
+  // two people with similar answers do not always get the same one. Wildcards are always
+  // eligible at low priority, which also guarantees there is something to ask.
+  function followId(pack, run) {
+    const ix = index(pack), asked = new Set(run.answers.map((a) => a.q)), lastIdx = {};
     run.answers.forEach((a, i) => picked(pack, a).tags.forEach((t) => { lastIdx[t] = i; }));
     let best = null;
-    pack.followups.forEach((f) => {
+    pack.followups.concat(pack.wildcards).forEach((f) => {
       const q = ix.byId[f.id];
       if (asked.has(q.id)) return;
       const hits = q.when.filter((t) => t in lastIdx).map((t) => lastIdx[t]);
-      if (!hits.length) return;
-      const s = q.prio * 10 + Math.max(...hits);
+      if (q.kind === 'followup' && !hits.length) return;
+      const s = (hits.length ? q.prio * 6 + Math.max(...hits) * 3 : 34) + hash(run.seed + ':' + run.answers.length + q.id) % 20;
       if (!best || s > best.s) best = { s, id: q.id };
     });
-    // The last adaptive slot is always a wildcard, so every audit covers questionable decisions
-    // or self-awareness even when follow-ups are available.
-    if (best && nAdapt < pack.adaptiveCount - 1) return best.id;
-    const pool = pack.wildcards.filter((w) => !asked.has(w.id));
-    return pool[hash(run.seed + ':w' + run.answers.length) % pool.length].id;
+    return best.id;
   }
   function current(pack, run) {
     const qid = nextId(pack, run);
     if (!qid) return null;
     const q = index(pack).byId[qid];
-    return { id: q.id, kind: q.kind, topic: q.topic, q: q.q, number: run.answers.length + 1, total: total(pack),
+    return { id: q.id, kind: q.kind, theme: q.theme, topic: q.topic, prop: q.prop, q: q.q, number: run.answers.length + 1, total: total(pack),
       options: q.options.map((o) => o.text) };
   }
   function answer(pack, run, qid, o) {
@@ -114,15 +109,64 @@
     const a = run.answers[run.answers.length - 1];
     if (!a) return null;
     const o = picked(pack, a);
-    return { face: o.face, quip: o.quip, receipt: o.receipt };
+    return { face: o.face, quip: o.quip };
   }
 
   // Rebuild a saved run by replaying it; anything that does not replay exactly is rejected.
   function restore(pack, raw) {
-    if (!raw || raw.v !== 1 || !Array.isArray(raw.answers) || raw.answers.length > total(pack)) return null;
-    const run = createRun(raw.seed);
+    if (!raw || raw.v !== 2 || !Array.isArray(raw.answers) || raw.answers.length > total(pack)) return null;
+    const run = createRun(raw.seed, raw.faith);
     for (const a of raw.answers) if (!a || !answer(pack, run, a.q, a.o)) return null;
+    if (Array.isArray(raw.bonus)) for (const a of raw.bonus) if (!a || !answerBonus(pack, run, a.q, a.o)) { run.bonus = []; break; }
     return run;
+  }
+
+  // --- the optional appeal: extra questions AFTER the verdict. It never touches run.answers,
+  // so the verdict, index and card cannot change. ------------------------------------------
+  function bonusIds(pack, run) {
+    const asked = new Set(run.answers.map((a) => a.q)), used = new Set();
+    return pack.questions.filter((q) => !asked.has(q.id) && !['claim', 'faith'].includes(q.theme))
+      .sort((a, b) => hash(run.seed + ':b' + a.id) - hash(run.seed + ':b' + b.id))
+      .filter((q) => !used.has(q.theme) && used.add(q.theme)).slice(0, pack.appeal.count).map((q) => q.id);
+  }
+  function currentBonus(pack, run) {
+    if (!isDone(pack, run)) return null;
+    const id = bonusIds(pack, run)[run.bonus.length];
+    if (!id) return null;
+    const q = index(pack).byId[id];
+    return { id, kind: 'bonus', theme: q.theme, topic: q.topic, prop: q.prop, q: q.q, number: run.bonus.length + 1, total: pack.appeal.count, options: q.options.map((o) => o.text) };
+  }
+  function answerBonus(pack, run, qid, o) {
+    const cur = currentBonus(pack, run);
+    if (!cur || cur.id !== qid || !Number.isInteger(o) || !cur.options[o]) return false;
+    run.bonus.push({ q: qid, o });
+    return true;
+  }
+  function appeal(pack, run) {
+    if (!isDone(pack, run) || run.bonus.length < pack.appeal.count) return null;
+    let sum = 0, variance = 0;
+    run.bonus.forEach((a) => {
+      const gs = index(pack).byId[a.q].options.map(guilt), mean = gs.reduce((x, y) => x + y, 0) / gs.length;
+      sum += gs[a.o] - mean; variance += gs.reduce((x, y) => x + (y - mean) ** 2, 0) / gs.length;
+    });
+    const s = variance > 0 ? sum / Math.sqrt(variance) : 0, z = traits(pack, run);
+    // The order targets the trait that hurt them most in the main audit.
+    const worst = DIMS.slice().sort((a, b) => z[b] * (GOOD[b] ? -1 : 1) - z[a] * (GOOD[a] ? -1 : 1))[0];
+    const outcome = s < -0.45 ? 'lighter' : s > 0.45 ? 'heavier' : 'same';
+    return Object.assign({ outcome, trait: worst, order: pack.appeal.orders[worst] }, pack.appeal.outcomes[outcome]);
+  }
+
+  // --- what to play next: the rule with the most hits, with the player's answer as the reason.
+  function recommend(pack, run) {
+    if (!isDone(pack, run)) return null;
+    const mine = run.answers.map((a, i) => ({ no: i + 1, o: picked(pack, a) }));
+    const scored = pack.next.map((r) => {
+      const when = words(r.when), hits = mine.filter((m) => m.o.tags.some((t) => when.includes(t)));
+      return { r, hits, s: hits.length ? hits.length + (hash(run.seed + r.game) % 100) / 100 : 0 };
+    }).filter((x) => x.s).sort((a, b) => b.s - a.s);
+    if (!scored.length) { const r = pack.next.find((n) => n.game === 'create'); return { game: r.game, name: r.name, why: r.why, because: '' }; }
+    const { r, hits } = scored[0], h = hits[hits.length - 1];
+    return { game: r.game, name: r.name, why: r.why, because: h.o.receipt, no: h.no };
   }
 
   // --- contradictions ----------------------------------------------------------------
@@ -142,12 +186,13 @@
     const last = run.answers.length - 1;
     return contradictions(pack, run).find((c) => c.at === last && c.prio >= (minPrio || 0)) || null;
   }
+  const scoredQ = (pack, a) => index(pack).byId[a.q].theme !== 'faith';
   function guilt(o) { return DIMS.reduce((s, d) => s + (o.w[d] || 0) * (GOOD[d] ? -1 : 1), 0); }
   function mainContradiction(pack, run) {
     const list = contradictions(pack, run);
     if (list.length) return Object.assign({ kind: 'rule' }, list[0]);
     // No written rule matched: put their best answer beside their worst one.
-    const os = run.answers.map((a) => picked(pack, a));
+    const os = run.answers.filter((a) => scoredQ(pack, a)).map((a) => picked(pack, a));
     let hi = 0, lo = 0;
     os.forEach((o, i) => { if (guilt(o) > guilt(os[hi])) hi = i; if (guilt(o) < guilt(os[lo])) lo = i; });
     if (hi === lo) hi = lo === 0 ? 1 : 0;
@@ -171,6 +216,11 @@
     return z;
   }
   const pct = (z) => Math.round(clamp(50 + z * 19, 3, 99));
+  const level = (p) => (p >= 80 ? 'Very high' : p >= 62 ? 'High' : p <= 20 ? 'Very low' : p <= 38 ? 'Low' : 'Normal');
+  function sources(pack, run, d, z) {
+    return run.answers.map((a, i) => { const q = index(pack).byId[a.q]; return { no: i + 1, x: (q.options[a.o].w[d] || 0) - q.stats[d].mean, w: q.options[a.o].w[d] || 0 }; })
+      .filter((e) => e.w && e.x * z > 0).sort((a, b) => Math.abs(b.x) - Math.abs(a.x)).slice(0, 3).map((e) => e.no).sort((a, b) => a - b);
+  }
   function wahalaIndex(z) {
     const s = DIMS.reduce((t, d) => t + z[d] * (GOOD[d] ? -1 : 1), 0) / Math.sqrt(DIMS.length);
     return Math.round(clamp(55 + s * 19, 4, 99));
@@ -192,26 +242,30 @@
     if (!isDone(pack, run)) return null;
     const z = traits(pack, run), arch = rank(pack, run)[0].arch;
     const contradiction = mainContradiction(pack, run);
+    // Redeeming detail: the good thing they told us about 2026, else their kindest answer.
+    const os = run.answers.map((a) => picked(pack, a));
+    const kind = os.slice().reverse().find((o) => o.tags.includes('good')) || os.filter((o) => guilt(o) <= -2 && !o.tags.some((t) => /^(claim|plea)_/.test(t)))
+      .sort((a, b) => guilt(a) - guilt(b))[0];
     // Evidence = the player's own answers that point hardest at this archetype.
     const evidence = run.answers.map((a, i) => {
       const o = picked(pack, a);
       const fit = DIMS.reduce((s, d) => s + (o.w[d] || 0) * (arch.vec[d] || 0), 0);
+      const len = (w) => Math.sqrt(DIMS.reduce((s, d) => s + (w[d] || 0) ** 2, 0)) || 1;
       const tagHit = o.tags.filter((t) => arch.tagList.includes(t)).length;
-      return { i, no: i + 1, q: a.q, text: o.receipt, score: fit + tagHit * 5 };
-    }).filter((x) => x.q !== 'plea').sort((a, b) => b.score - a.score || a.i - b.i);
+      return { i, no: i + 1, q: a.q, text: o.receipt, score: fit * fit / (len(o.w) * len(arch.vec)) * Math.sign(fit) + tagHit * 5 }; // on-topic answers beat ones that only touch the charge
+    }).filter((x) => x.q !== 'plea' && scoredQ(pack, run.answers[x.i])).sort((a, b) => b.score - a.score || a.i - b.i);
     // Do not print the same line twice on one card: prefer evidence the contradiction didn't use.
-    const fresh = evidence.filter((x) => x.text !== contradiction.a && x.text !== contradiction.b);
+    const fresh = evidence.filter((x) => x.text !== contradiction.a && x.text !== contradiction.b && !(kind && x.text === kind.receipt));
     const top = fresh.slice(0, 3).sort((a, b) => a.i - b.i).map(({ no, text }) => ({ no, text }));
-    // Aggravating circumstance = strongest bad trait that is NOT already the archetype's own.
-    const extra = DIMS.filter((d) => !((arch.vec[d] || 0) > 0)).sort((a, b) => z[b] - z[a])[0];
-    // Redeeming detail: their kindest actual answer, if they gave one.
-    const kind = run.answers.map((a) => picked(pack, a)).filter((o) => guilt(o) <= -2 && !o.tags.some((t) => /^(claim|plea)_/.test(t)))
-      .sort((a, b) => guilt(a) - guilt(b))[0];
-    const line = DIMS.map((d) => ({ d, label: pack.traits[d].label, pct: pct(z[d]), dist: Math.abs(z[d]) }))
-      .sort((a, b) => b.dist - a.dist).slice(0, 5).sort((a, b) => b.pct - a.pct).map(({ d, label, pct }) => ({ d, label, pct }));
+    // Remarks written for this verdict that only appear when the player's answers earn them.
+    const mine = new Set(os.flatMap((o) => o.tags)), remarks = arch.notes.filter(([t]) => mine.has(t)).map(([, text]) => text);
+    // Each trait line names the answers that produced it. A trait that only looks high because of
+    // what the player did NOT pick has no answer to show, so it is left out.
+    const line = DIMS.map((d) => ({ d, label: pack.traits[d].label, pct: pct(z[d]), dist: Math.abs(z[d]), from: sources(pack, run, d, z[d]) }))
+      .filter((t) => t.from.length).sort((a, b) => b.dist - a.dist).slice(0, 5).sort((a, b) => b.pct - a.pct).map(({ d, label, pct, from }) => ({ d, label, pct, from, level: level(pct) }));
     return {
       id: arch.id, title: arch.title, charge: arch.charge, face: arch.face, accusation: arch.accuse,
-      aggravating: pack.traits[extra].aggravated, evidence: top, contradiction,
+      remarks, evidence: top, contradiction,
       redeeming: arch.redeem, redeemingProof: kind ? kind.receipt : '',
       warning: arch.warn, caption: arch.caption, items: line, index: wahalaIndex(z),
       traits: DIMS.map((d) => pct(z[d])), caseNo: caseNo(run),
@@ -245,14 +299,14 @@
   function compare(pack, v, rival) {
     const gaps = DIMS.map((d, i) => ({ label: pack.traits[d].label, you: v.traits[i], them: rival.traits[i], gap: Math.abs(v.traits[i] - rival.traits[i]) })).sort((a, b) => b.gap - a.gap);
     const diff = v.index - rival.index, avg = (v.index + rival.index) / 2;
-    const likeness = Math.round(clamp(100 - gaps.reduce((s, g) => s + g.gap, 0) / gaps.length * 1.6, 1, 99));
+    const spread = gaps.reduce((s, g) => s + g.gap, 0) / gaps.length;
     const winner = Math.abs(diff) < 4 ? 'tie' : diff > 0 ? 'you' : 'them';
     const joint = v.id === rival.id ? 'Same offence. Same cell. Same mattress.'
-      : likeness >= 70 ? 'You two are the same person with different ringtones.'
+      : spread <= 19 ? 'You two are the same person with different ringtones.'
       : avg >= 66 ? 'Do not leave these two alone with a phone.'
       : avg <= 42 ? 'Two well-behaved people. Very boring group chat.'
       : 'One brings the wahala. The other one holds its bag.';
-    return { winner, diff: Math.abs(diff), likeness, joint, biggest: gaps[0], closest: gaps[gaps.length - 1] };
+    return { winner, diff: Math.abs(diff), joint, biggest: gaps[0], closest: gaps[gaps.length - 1] };
   }
 
   // X counts every URL as 23, and emoji / non-Latin characters as 2. (Weighted-length rules.)
@@ -265,8 +319,9 @@
     }
     return n;
   }
+  const summonsFor = (pack, run) => pack.summons[hash('s' + run.seed) % pack.summons.length];
   function captionFor(pack, v) { return `${v.caption}\n\n${pack.hashtag}`; }
 
   return { DIMS, NAME_MAX, createRun, current, answer, undo, isDone, total, restore, lastReaction, contradictions,
-    liveContradiction, traits, rank, verdict, encodeRival, decodeRival, compare, cleanName, xLength, captionFor };
+    liveContradiction, traits, rank, verdict, level, currentBonus, answerBonus, appeal, recommend, encodeRival, decodeRival, compare, cleanName, xLength, captionFor, summonsFor };
 });

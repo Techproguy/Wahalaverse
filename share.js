@@ -3,7 +3,8 @@
    open(spec) shows the sheet. Everything is drawn on this device; nothing is uploaded.
 
    spec: { game, title, sub, face, stamp, big, bigLabel, rows:[{k,v}], quote, hook,
-           caption, url, file }
+           caption, url, file, onShare(via),
+           linkOnly, note }   linkOnly -> no image, just an invitation link to send
    Exposes window.WahalaShare. */
 (function () {
   'use strict';
@@ -176,7 +177,30 @@
       const a = el.querySelector('textarea'); const keep = a.value; a.value = t; a.select(); const ok = document.execCommand('copy'); a.value = keep; return ok;
     }
   }
+  // An invitation: a link to send to people. No picture, so it is one tap to WhatsApp.
+  function openLink(spec) {
+    close(); back = document.activeElement; seq++;
+    el = document.createElement('div'); el.className = 'ws-backdrop';
+    el.innerHTML = `<div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="ws-title">
+      <div class="ws-head"><h2 id="ws-title">Send the summons</h2><button type="button" class="ws-close" data-ws="close" aria-label="Close">✕</button></div>
+      <label class="ws-label" for="ws-cap">Your message. Edit it, make it yours.</label><textarea id="ws-cap" rows="6" maxlength="600">${esc(spec.caption)}</textarea>
+      <div class="ws-actions"><a class="button primary ws-main" data-ws="wa" target="_blank" rel="noopener">Send on WhatsApp</a><a class="button secondary" data-ws="x" target="_blank" rel="noopener">Post on X</a><button type="button" class="button secondary" data-ws="link">Copy link</button><button type="button" class="button secondary ws-main" data-ws="more" hidden>More apps</button></div>
+      <p class="ws-hint">${esc(spec.note || '')}</p><p class="ws-status" role="status" aria-live="polite"></p></div>`;
+    document.body.appendChild(el); document.addEventListener('keydown', onKey, true);
+    const $ = (s) => el.querySelector(s), now = () => Object.assign({}, spec, { caption: $('textarea').value.trim() });
+    const links = () => { $('[data-ws=wa]').href = waUrl(now()); $('[data-ws=x]').href = xUrl(now()); };
+    links(); $('textarea').addEventListener('input', links); $('[data-ws=more]').hidden = !navigator.share;
+    el.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-ws]'), k = b && b.dataset.ws;
+      if (ev.target === el || k === 'close') return close();
+      if (k === 'link') say(await copyText(spec.url) ? 'Link copied. Send it to three people.' : 'Could not copy the link here. Use WhatsApp or X.');
+      if (k === 'more') { try { await navigator.share({ text: now().caption + '\n' + spec.url }); } catch (err) { if (err && err.name !== 'AbortError') say('Sharing did not work here. Copy the link.'); } }
+    });
+    $('.ws-close').focus();
+  }
   function open(spec, startFormat) {
+    if (spec.linkOnly) return openLink(spec);
+    const done = (via) => { if (spec.onShare) spec.onShare(via); };
     close(); back = document.activeElement; const my = ++seq; let fmt = startFormat || 'x'; const made = {};
     el = document.createElement('div'); el.className = 'ws-backdrop';
     el.innerHTML = `<div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="ws-title">
@@ -231,15 +255,16 @@
       const b = ev.target.closest('[data-ws]'); if (!b) return; const k = b.dataset.ws, m = made[fmt], s = now();
       if (k === 'close') return close();
       if (k === 'x' || k === 'wa') { fmt = k; say(''); return void show(); }
-      if (k === 'copy') return say(await copyText(s.caption + '\n' + s.url) ? 'Caption and link copied.' : 'Could not copy. Select the caption and copy it yourself.');
+      if (k === 'post') return done(fmt === 'x' ? 'x' : 'whatsapp');
+      if (k === 'copy') { done('copy'); return say(await copyText(s.caption + '\n' + s.url) ? 'Caption and link copied.' : 'Could not copy. Select the caption and copy it yourself.'); }
       if (!m) return;
-      if (k === 'save') { const u = URL.createObjectURL(m.blob), a = document.createElement('a'); a.href = u; a.download = m.file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); return say('Image saved. Check your downloads or gallery.'); }
-      if (k === 'copyimg') { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': m.blob })]); say('Image copied. Paste it into your post.'); } catch (_) { say('Could not copy the image. Use Save image.'); } return; }
+      if (k === 'save') { const u = URL.createObjectURL(m.blob), a = document.createElement('a'); a.href = u; a.download = m.file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); done('save'); return say('Image saved. Check your downloads or gallery.'); }
+      if (k === 'copyimg') { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': m.blob })]); done('copy'); say('Image copied. Paste it into your post.'); } catch (_) { say('Could not copy the image. Use Save image.'); } return; }
       if (k === 'share') {
         // share() must be called inside the tap; the clipboard copy is best-effort alongside it.
         const p = navigator.share({ files: [m.file], text: s.caption + '\n' + s.url });
         try { navigator.clipboard && navigator.clipboard.writeText(s.caption + '\n' + s.url).catch(() => {}); } catch (_) { /* optional */ }
-        try { await p; } catch (err) { if (err && err.name !== 'AbortError') say('Sharing did not work here. Use Save image.'); }
+        try { await p; done('menu'); } catch (err) { if (err && err.name !== 'AbortError') say('Sharing did not work here. Use Save image.'); }
       }
     });
     void show(); $('.ws-close').focus();

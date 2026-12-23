@@ -1,13 +1,14 @@
 # WahalaVerse — STATUS
 
-_Last updated: 2026-12-22 (branch `character-audit-2026`, off `main`)_
+_Last updated: 2026-12-24_
 
-## 2026 Character Audit + result cards (branch `character-audit-2026`, NOT merged or deployed)
-- New year-end game at `?page=audit`; share landing page `audit.html`. Files: `audit-engine.js` (logic),
-  `audit-pack-2026.js` (all questions and verdicts), `audit-ui.js`, `audit-art.js`, `audit.css`.
-- `share.js`: X and WhatsApp Status image cards, now used by every game's Share button.
+## 2026 Character Audit
+- **Version 1:** merged to `main` on 22 December 2026 (`8c6a3fc`). `?page=audit`, share page `audit.html`.
+- **Version 2:** owner approved the merge to `main` on 24 December 2026 (PR #16), for testing on the live site. New question themes,
+  first-screen share invitation, game suggestions, optional appeal, private invite links, event design (off).
+- Files: `audit-engine.js` (logic), `audit-pack-2026.js` (all copy), `audit-ui.js`, `audit-art.js`,
+  `audit-events.js`, `audit.css`, `share.js`. Docs: `docs/character-audit/`.
 - Guest-only, no server, no AI, no change to Supabase or sign-in.
-- Checklist, costs and marketing design: `docs/character-audit/`.
 
 ## 🔥 Survive Naija 2.0 + onboarding (branch `survive-naija-2`, NOT pushed/deployed)
 - **Seeded survival engine** (`survive-engine.js`) + **3 scenarios**: 7 Days to Payday
