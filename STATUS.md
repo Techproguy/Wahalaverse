@@ -1,10 +1,10 @@
 # WahalaVerse — STATUS
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## 2026 Character Audit
-- **Live (version 1):** merged to `main` on 22 December 2026 (`8c6a3fc`). `?page=audit`, share page `audit.html`.
-- **Proof of concept (version 2):** branch `character-audit-poc`, NOT merged or deployed. New question themes,
+- **Version 1:** merged to `main` on 22 December 2026 (`8c6a3fc`). `?page=audit`, share page `audit.html`.
+- **Version 2:** owner approved the merge to `main` on 24 December 2026 (PR #16), for testing on the live site. New question themes,
   first-screen share invitation, game suggestions, optional appeal, private invite links, event design (off).
 - Files: `audit-engine.js` (logic), `audit-pack-2026.js` (all copy), `audit-ui.js`, `audit-art.js`,
   `audit-events.js`, `audit.css`, `share.js`. Docs: `docs/character-audit/`.

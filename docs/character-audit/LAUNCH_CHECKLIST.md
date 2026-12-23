@@ -1,7 +1,7 @@
 # 2026 Character Audit: launch checklist
 
-**Version 1 is live** (merged 22 December 2026). **Version 2** is the proof of concept on branch
-`character-audit-poc`. It is not merged and not deployed. Target: 29–31 December 2026.
+**Version 2** was approved for merge by the owner on 24 December 2026 (PR #16), so it can be tested on the
+live site. Phone tests and the focus group are still to do. Campaign target: 29–31 December 2026.
 
 ## Built and tested on this branch
 - [x] 50 questions in 10 themes, plus follow-ups; 12 shown each time (4 common, 6 themed, 2 follow-ups)
@@ -27,10 +27,10 @@ Go only if all are true:
 - [ ] 13 of 16 noticed the invitation without help
 - [ ] Sharing worked on at least one real Android phone and one iPhone
 - [ ] CI passes on the final commit
-- [ ] Privacy page effective date set to the publication date
+- [x] Privacy page effective date set to the publication date
 - [ ] info@technoestro.com receives mail
 - [ ] Vercel plan decided (`COSTS.md`): the free plan is for non-commercial use
-- [ ] Owner approves the merge in writing
+- [x] Owner approves the merge in writing
 
 If any fail, keep version 1 live. It works, and a late swap is riskier than an older game.
 
