@@ -55,7 +55,9 @@
       <li>An in-progress "Create Your Own Wahala" draft (<code>wv_cc_draft</code>).</li>
       <li>An in-progress "Survive Naija 2.0" game, so you can resume it (<code>wv_sn2_run</code>).</li>
       <li>Your "2026 Character Audit" answers and optional nickname, so you can resume and see your
-      verdict again (<code>wv_audit_run</code>). "Audit me again" removes them.</li>
+      verdict again (<code>wv_audit_run</code>). "Audit me again" removes them. If you switch on the
+      optional faith question, that answer is kept here too. It is never scored, shown in your result,
+      put in a link or sent to us.</li>
       <li>Small preferences — e.g. your 18+ acknowledgement and whether you've seen the welcome
       screen (<code>wv_age_ack</code>, <code>wv_intro_*</code>, <code>wv_pending_name</code>).</li>
     </ul>
@@ -81,8 +83,10 @@
 
     <p><strong>2026 Character Audit.</strong> Your answers are scored on your device and are never
     sent to us. Result cards are drawn on your device too. The ordinary share link contains nothing
-    about you. If you choose <strong>"Challenge a friend"</strong>, that link contains your verdict,
-    your scores and the nickname you typed (if any), but <strong>not your answers</strong>. A result
+    about you. If you choose <strong>"Summon my friends"</strong>, that link contains your verdict,
+    your scores and the nickname you typed (if any), but <strong>not your answers</strong>. These details
+    sit after a "#" in the link, a part that browsers do not send to our host. Links made before this
+    change used a "?" instead, so our host receives those details when somebody opens one. A result
     card or caption you post on X, WhatsApp or elsewhere shows parts of your result, including lines
     based on some of your answers, and is then handled under that service's own terms.</p>
 
